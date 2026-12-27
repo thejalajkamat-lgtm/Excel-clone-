@@ -34,6 +34,20 @@ describe("formula engine", () => {
     expect(sheet.cells.D1.value).toBe("#CIRCULAR!");
   });
 
+  it("applies SUM and AVERAGE formulas in cells and recalculates them after edits", () => {
+    let sheet = createSheet("Calc", "calc");
+    sheet = setCellInput(sheet, "A1", "10");
+    sheet = setCellInput(sheet, "A2", "20");
+    sheet = setCellInput(sheet, "A3", "30");
+    sheet = setCellInput(sheet, "B1", "=SUM(A1:A3)");
+    sheet = setCellInput(sheet, "B2", "=AVERAGE(A1:A3)");
+    expect(sheet.cells.B1.value).toBe(60);
+    expect(sheet.cells.B2.value).toBe(20);
+    sheet = setCellInput(sheet, "A3", "60");
+    expect(sheet.cells.B1.value).toBe(90);
+    expect(sheet.cells.B2.value).toBe(30);
+  });
+
   it("translates relative references while keeping absolute references fixed", () => {
     expect(translateFormula("A1+$B$2+C$3+$D4", 2, 1)).toBe("B3+$B$2+D$3+$D6");
     expect(translateFormula('IF(A1="A1",1,0)', 1, 0)).toBe('IF(A2="A1",1,0)');

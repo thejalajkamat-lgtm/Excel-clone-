@@ -161,10 +161,42 @@ export default function App() {
   };
 
   const insertFunction = (name: string) => {
-    const selectedRange = `${addressFromIndexes(bounds.r1, bounds.c1)}:${addressFromIndexes(bounds.r2, bounds.c2)}`;
+    let source = bounds;
+    let target = { row: Math.min(sheet.rowCount - 1, bounds.r2 + 1), column: bounds.c1 };
+    const isSingleCell = bounds.r1 === bounds.r2 && bounds.c1 === bounds.c2;
+    const numericAt = (row: number, column: number) => typeof sheet.cells[addressFromIndexes(row, column)]?.value === "number";
+    if (isSingleCell) {
+      let first = active.row - 1;
+      while (first >= 0 && numericAt(first, active.column)) first -= 1;
+      if (first < active.row - 1) {
+        source = { r1: first + 1, r2: active.row - 1, c1: active.column, c2: active.column };
+        target = { row: active.row, column: active.column };
+      } else {
+        let left = active.column - 1;
+        while (left >= 0 && numericAt(active.row, left)) left -= 1;
+        if (left < active.column - 1) {
+          source = { r1: active.row, r2: active.row, c1: left + 1, c2: active.column - 1 };
+          target = { row: active.row, column: active.column };
+        } else if (bounds.r2 + 1 >= sheet.rowCount) {
+          target = { row: bounds.r1, column: Math.min(sheet.columnCount - 1, bounds.c2 + 1) };
+        }
+      }
+    } else if (bounds.r1 === bounds.r2) {
+      target = { row: bounds.r1, column: Math.min(sheet.columnCount - 1, bounds.c2 + 1) };
+    } else if (bounds.r2 === sheet.rowCount - 1) {
+      target = { row: bounds.r1, column: Math.min(sheet.columnCount - 1, bounds.c2 + 1) };
+    }
+    if (target.row >= source.r1 && target.row <= source.r2 && target.column >= source.c1 && target.column <= source.c2) {
+      setStatus("Select a range with space beside it for the formula result");
+      return;
+    }
+    const selectedRange = `${addressFromIndexes(source.r1, source.c1)}:${addressFromIndexes(source.r2, source.c2)}`;
     const args = name === "IF" ? `${selectedRange},TRUE,FALSE` : selectedRange;
-    setFormulaDraft(`=${name}(${args})`);
-    requestAnimationFrame(() => formulaInputRef.current?.focus());
+    const formula = `=${name}(${args})`;
+    const address = addressFromIndexes(target.row, target.column);
+    applySheet((current) => setCellInput(current, address, formula));
+    selectCell(target);
+    setStatus(`Applied ${formula} in ${address}`);
   };
 
   const applyStyleToSelection = (update: Partial<CellStyle>) => {
@@ -577,6 +609,13 @@ export default function App() {
           <button className="tool-button small" title="Format cells (Ctrl+1)" onClick={() => setFormatDialog(true)}>Format…</button>
           <span className="format-summary">{formatCellValue(activeCell) || "Ready"}</span>
         </div>
+        <div className="ribbon-group quick-formula-group">
+          <button className="auto-sum-button" title="AutoSum selected or adjacent numbers" onClick={() => insertFunction("SUM")}>Σ AutoSum</button>
+          <select aria-label="Quick formula" value="" onChange={(event) => { if (event.target.value) insertFunction(event.target.value); }}>
+            <option value="">More functions</option>
+            {["AVERAGE", "COUNT", "MIN", "MAX", "IF"].map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </div>
         </>}
         {ribbonTab === "Insert" && <div className="ribbon-group ribbon-feature-group">
           <button className="ribbon-tile" onClick={() => applyStructure({ op: "insertRow", index: active.row, count: 1 })}><strong>Row</strong><span>Insert above</span></button>
@@ -588,7 +627,7 @@ export default function App() {
           <div className="ribbon-tool-stack"><span className="ribbon-caption">Common functions</span><div className="function-buttons">{["SUM", "AVERAGE", "COUNT", "MIN", "MAX", "IF"].map((name) => <button key={name} onClick={() => insertFunction(name)}>{name}</button>)}</div></div>
           <span className="tool-divider" />
           <button className="ribbon-tile" onClick={() => { const next = recalculateWorkbook(workbookRef.current); setWorkbook(next); setStatus("Workbook recalculated"); }}><strong>Calculate now</strong><span>Refresh formula results</span></button>
-          <span className="ribbon-hint">Click a function to place it in the formula bar for the selected range.</span>
+          <span className="ribbon-hint">Functions use the selected range and place the result next to it. Select a blank cell below a list to sum it.</span>
         </div>}
         {ribbonTab === "Data" && <div className="ribbon-group ribbon-feature-group">
           <button className={`ribbon-tile${sheet.autoFilter ? " pressed" : ""}`} onClick={toggleFilter}><strong>{sheet.autoFilter ? "Remove filter" : "Filter"}</strong><span>Toggle column filters</span></button>
