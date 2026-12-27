@@ -223,6 +223,13 @@ button { color: inherit; }
 .no-gridlines .grid-cell.active { outline-color: #168254; }
 .no-gridlines .column-heading, .no-gridlines .row-heading { border-color: #dce2df; }
 .app-shell button:focus-visible, .app-shell input:focus-visible, .app-shell select:focus-visible { outline: 2px solid #78ad8b; outline-offset: 1px; }
+.formula-autocomplete { position: absolute; z-index: 18; width: 340px; max-height: 310px; overflow-y: auto; border: 1px solid #cbd8d0; border-radius: 7px; background: #fff; box-shadow: 0 8px 24px #172b1f2e; }
+.formula-autocomplete button { width: 100%; display: grid; grid-template-columns: 76px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; border: 0; border-bottom: 1px solid #edf0ee; padding: 7px 9px; color: #35423b; background: #fff; text-align: left; cursor: pointer; }
+.formula-autocomplete button:hover, .formula-autocomplete button.selected { background: #edf6ef; }
+.formula-autocomplete button strong { grid-row: 1 / span 2; color: #14633f; font-size: 12px; }
+.formula-autocomplete button span { overflow: hidden; color: #43534a; font-family: Consolas, monospace; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.formula-autocomplete button small { color: #839087; font-size: 10px; }
+.formula-autocomplete-tip { padding: 7px 9px; color: #78857d; background: #f7faf8; font-size: 10px; }
 .menu-row { height: 36px; }
 .titlebar { height: 52px; }
 @media (max-width: 900px) {

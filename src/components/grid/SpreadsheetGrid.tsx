@@ -8,6 +8,23 @@ const ROW_HEADER_WIDTH = 52;
 const COLUMN_HEADER_HEIGHT = 30;
 const OVERSCAN = 4;
 const BASE_FONT_SIZE = 13;
+const FORMULA_FUNCTIONS = [
+  { name: "SUM", syntax: "SUM(number1, [number2], ...)", description: "Adds numbers" },
+  { name: "AVERAGE", syntax: "AVERAGE(number1, [number2], ...)", description: "Returns the arithmetic mean" },
+  { name: "COUNT", syntax: "COUNT(value1, [value2], ...)", description: "Counts numeric cells" },
+  { name: "COUNTA", syntax: "COUNTA(value1, [value2], ...)", description: "Counts non-empty cells" },
+  { name: "MIN", syntax: "MIN(number1, [number2], ...)", description: "Returns the smallest number" },
+  { name: "MAX", syntax: "MAX(number1, [number2], ...)", description: "Returns the largest number" },
+  { name: "IF", syntax: "IF(test, value_if_true, value_if_false)", description: "Chooses a value based on a test" },
+  { name: "SUMIF", syntax: "SUMIF(range, criteria, [sum_range])", description: "Adds cells that match a condition" },
+  { name: "COUNTIF", syntax: "COUNTIF(range, criteria)", description: "Counts cells that match a condition" },
+  { name: "IFERROR", syntax: "IFERROR(value, value_if_error)", description: "Replaces formula errors" },
+  { name: "ROUND", syntax: "ROUND(number, digits)", description: "Rounds a number" },
+  { name: "ABS", syntax: "ABS(number)", description: "Returns the absolute value" },
+  { name: "AND", syntax: "AND(logical1, [logical2], ...)", description: "True if all tests are true" },
+  { name: "OR", syntax: "OR(logical1, [logical2], ...)", description: "True if any test is true" },
+  { name: "VLOOKUP", syntax: "VLOOKUP(value, table, column, [exact])", description: "Looks up a value vertically" },
+];
 
 export type Point = { row: number; column: number };
 export type Selection = { anchor: Point; focus: Point };
@@ -96,8 +113,12 @@ export function SpreadsheetGrid({
   const [resizeGuide, setResizeGuide] = useState<number | null>(null);
   const [fillDrag, setFillDrag] = useState<{ source: CellRange; target: CellRange } | null>(null);
   const [headerDrag, setHeaderDrag] = useState<{ axis: "row" | "column"; from: number; to: number } | null>(null);
+  const [suggestionIndex, setSuggestionIndex] = useState(0);
   const selectDragging = useRef(false);
   const selectingHeader = useRef(false);
+  const formulaReferenceStart = useRef<Point | null>(null);
+  const formulaReferenceEnd = useRef<Point | null>(null);
+  const formulaCaret = useRef(0);
 
   const hiddenRows = useMemo(() => new Set(sheet.autoFilter?.hidden ?? []), [sheet.autoFilter]);
   const rowSizeAt = (index: number): number => hiddenRows.has(index) ? 0 : (sheet.rowHeights[index] ?? DEFAULT_ROW_HEIGHT) * zoom;
@@ -109,6 +130,21 @@ export function SpreadsheetGrid({
   const bounds = selectionBounds(selection);
   const frozenRows = Math.max(0, Math.min(sheet.frozenRows ?? 0, sheet.rowCount - 1));
   const frozenColumns = Math.max(0, Math.min(sheet.frozenColumns ?? 0, sheet.columnCount - 1));
+
+  const formulaSuggestions = useMemo(() => {
+    if (!editing?.value.startsWith("=")) return [];
+    const cursor = editRef.current?.selectionStart ?? editing.value.length;
+    const formulaBeforeCaret = editing.value.slice(1, cursor);
+    const lastOpen = formulaBeforeCaret.lastIndexOf("(");
+    const lastClose = formulaBeforeCaret.lastIndexOf(")");
+    if (lastOpen > lastClose) return [];
+    const partial = /([A-Za-z][A-Za-z0-9.]*)$/.exec(formulaBeforeCaret)?.[1]?.toUpperCase() ?? "";
+    const canShow = formulaBeforeCaret.trim() === "" || partial.length > 0 || /[=+\-*/^&(,]\s*$/.test(formulaBeforeCaret);
+    if (!canShow) return [];
+    return FORMULA_FUNCTIONS.filter((item) => item.name.startsWith(partial)).slice(0, 8);
+  }, [editing?.value]);
+
+  useEffect(() => setSuggestionIndex(0), [editing?.value]);
 
   const mergeInfo = useMemo(() => {
     const start = new Map<string, CellRange>();
@@ -232,6 +268,53 @@ export function SpreadsheetGrid({
     setEditing({ address, value: initial ?? cellInput(sheet.cells[address]) });
   };
 
+  const chooseFormulaSuggestion = (name: string) => {
+    if (!editing) return;
+    const input = editRef.current;
+    const cursor = input?.selectionStart ?? editing.value.length;
+    const before = editing.value.slice(0, cursor);
+    const after = editing.value.slice(input?.selectionEnd ?? cursor);
+    const token = /[A-Za-z][A-Za-z0-9.]*$/.exec(before)?.[0] ?? "";
+    const start = cursor - token.length;
+    const next = `${before.slice(0, start)}${name}(${after}`;
+    const nextCursor = start + name.length + 1;
+    setEditing({ ...editing, value: next });
+    requestAnimationFrame(() => {
+      editRef.current?.focus();
+      editRef.current?.setSelectionRange(nextCursor, nextCursor);
+    });
+  };
+
+  const startFormulaReference = (point: Point) => {
+    if (!editing?.value.startsWith("=")) return false;
+    formulaCaret.current = editRef.current?.selectionStart ?? editing.value.length;
+    formulaReferenceStart.current = point;
+    formulaReferenceEnd.current = point;
+    selectDragging.current = true;
+    onSelect(point);
+    return true;
+  };
+
+  const finishFormulaReference = () => {
+    const start = formulaReferenceStart.current;
+    if (!start || !editing?.value.startsWith("=")) return;
+    const end = formulaReferenceEnd.current ?? start;
+    const range = `${addressFromIndexes(Math.min(start.row, end.row), Math.min(start.column, end.column))}:${addressFromIndexes(Math.max(start.row, end.row), Math.max(start.column, end.column))}`;
+    const input = editRef.current;
+    const cursor = Math.min(formulaCaret.current, editing.value.length);
+    const selectionEnd = input?.selectionEnd ?? cursor;
+    const next = `${editing.value.slice(0, cursor)}${range}${editing.value.slice(selectionEnd)}`;
+    const nextCursor = cursor + range.length;
+    setEditing({ ...editing, value: next });
+    formulaReferenceStart.current = null;
+    formulaReferenceEnd.current = null;
+    selectDragging.current = false;
+    requestAnimationFrame(() => {
+      editRef.current?.focus();
+      editRef.current?.setSelectionRange(nextCursor, nextCursor);
+    });
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (editing) return;
     const move = (row: number, column: number, extend: boolean): void => {
@@ -330,7 +413,11 @@ export function SpreadsheetGrid({
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (selectDragging.current) onSelect(pointFromEvent(event), true);
+    if (selectDragging.current) {
+      const point = pointFromEvent(event);
+      onSelect(point, true);
+      if (formulaReferenceStart.current) formulaReferenceEnd.current = point;
+    }
     if (fillDrag) {
       const point = pointFromEvent(event);
       let target: CellRange = fillDrag.source;
@@ -352,6 +439,10 @@ export function SpreadsheetGrid({
   };
 
   const endResize = () => { setDrag(null); setResizeGuide(null); };
+  const handleGridPointerUp = () => {
+    endResize();
+    finishFormulaReference();
+  };
   const beginResize = (event: React.PointerEvent, kind: Drag["kind"], index: number, size: number) => {
     event.preventDefault();
     event.stopPropagation();
@@ -416,7 +507,11 @@ export function SpreadsheetGrid({
           ...style,
           ...(overlay ? { position: "absolute" as const, left: undefined, top: undefined } : {}),
         }}
-        onMouseDown={(event) => { event.preventDefault(); selectCell({ row, column }, event); }}
+        onMouseDown={(event) => {
+          event.preventDefault();
+          if (address !== editing?.address && startFormulaReference({ row, column })) return;
+          selectCell({ row, column }, event);
+        }}
         onDoubleClick={() => { onSelect({ row, column }); beginEdit(address); }}
         onContextMenu={(event) => {
           event.preventDefault();
@@ -433,6 +528,17 @@ export function SpreadsheetGrid({
           onBlur={commit}
           onKeyDown={(event) => {
             event.stopPropagation();
+            if (formulaSuggestions.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+              event.preventDefault();
+              const direction = event.key === "ArrowDown" ? 1 : -1;
+              setSuggestionIndex((current) => (current + direction + formulaSuggestions.length) % formulaSuggestions.length);
+              return;
+            }
+            if (formulaSuggestions.length && (event.key === "Enter" || event.key === "Tab")) {
+              event.preventDefault();
+              chooseFormulaSuggestion(formulaSuggestions[suggestionIndex].name);
+              return;
+            }
             if (event.key === "Enter" || event.key === "Tab") {
               event.preventDefault();
               commit();
@@ -471,8 +577,8 @@ export function SpreadsheetGrid({
         onCut={handleCut}
         onPaste={handlePaste}
         onPointerMove={handlePointerMove}
-        onPointerUp={endResize}
-        onPointerCancel={endResize}
+        onPointerUp={handleGridPointerUp}
+        onPointerCancel={handleGridPointerUp}
         aria-label="Spreadsheet grid"
       >
         <div className="grid-canvas" style={{ width: ROW_HEADER_WIDTH + columnOffsets.at(-1)!, height: COLUMN_HEADER_HEIGHT + rowOffsets.at(-1)! }}>
@@ -524,6 +630,16 @@ export function SpreadsheetGrid({
               return mergeInfo.covered.has(`${row}:${column}`) ? null : renderCell(row, column);
             });
           })}
+          {formulaSuggestions.length > 0 && editing && <div
+            className="formula-autocomplete"
+            style={{ left: ROW_HEADER_WIDTH + columnOffsets[active.column], top: COLUMN_HEADER_HEIGHT + rowOffsets[active.row] + rowSizeAt(active.row) }}
+            onPointerDown={(event) => event.preventDefault()}
+          >
+            {formulaSuggestions.map((item, index) => <button key={item.name} className={index === suggestionIndex ? "selected" : ""} onClick={() => chooseFormulaSuggestion(item.name)}>
+              <strong>{item.name}</strong><span>{item.syntax}</span><small>{item.description}</small>
+            </button>)}
+            <div className="formula-autocomplete-tip">Use arrows and Enter, or drag over cells to insert a reference.</div>
+          </div>}
           <div className="selection-outline" style={outlineStyle(bounds)} />
           {cutRange && <div className="cut-outline" style={outlineStyle(cutRange)} />}
           {fillDrag && fillDrag.target !== fillDrag.source && <div className="fill-ghost" style={outlineStyle(fillDrag.target)} />}
