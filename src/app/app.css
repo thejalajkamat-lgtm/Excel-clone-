@@ -114,3 +114,116 @@ button { color: inherit; }
   .file-hint { display: none; }
   .format-summary { display: none; }
 }
+
+/* ---- titlebar extras ---- */
+.ghost-button { height: 28px; border: 1px solid transparent; border-radius: 5px; padding: 0 10px; color: #596861; background: transparent; font-size: 11px; cursor: pointer; }
+.ghost-button:hover:not(:disabled) { border-color: #bed7c9; background: #e9f2ed; color: #0b6a43; }
+.ghost-button:disabled { opacity: .35; cursor: default; }
+
+/* ---- ribbon extras ---- */
+.tool-button.small { width: auto; padding: 0 7px; font-size: 10px; font-weight: 600; white-space: nowrap; }
+.underline-button span { text-decoration: underline; }
+.strike-button span { text-decoration: line-through; }
+.palette-stack { position: relative; display: flex; align-items: center; }
+.mini-palette { position: absolute; z-index: 12; top: 32px; left: 0; display: none; grid-template-columns: repeat(4, 18px); gap: 3px; padding: 6px; border: 1px solid #d5ded8; border-radius: 7px; background: #fff; box-shadow: 0 8px 22px #172b1f26; }
+.palette-stack:hover .mini-palette { display: grid; }
+.mini-palette button { width: 18px; height: 18px; border: 1px solid #b9c6bf; border-radius: 3px; cursor: pointer; }
+.mini-palette button:hover { outline: 2px solid #12805a; }
+
+/* ---- grid: wrapper, selection, fill, cut ---- */
+.grid-wrap { position: absolute; inset: 0; overflow: hidden; }
+.grid-scroll { position: absolute; inset: 0; overflow: auto; outline: none; scrollbar-color: #c8d0cb #f3f5f4; scrollbar-width: thin; }
+.grid-scroll:focus-visible { outline: 2px solid #8bc2a2; outline-offset: -2px; }
+.selection-outline { position: absolute; z-index: 5; pointer-events: none; border: 2px solid #168254; }
+.cut-outline { position: absolute; z-index: 5; pointer-events: none; border: 2px dashed #c0392b; }
+.fill-ghost { position: absolute; z-index: 5; pointer-events: none; border: 2px dashed #12805a; background: #12805a12; }
+.fill-handle { position: absolute; z-index: 6; width: 8px; height: 8px; border: 1px solid #fff; border-radius: 1px; background: #12805a; cursor: crosshair; }
+.fill-handle:hover { background: #0b6a43; }
+.filter-button { position: absolute; right: 2px; top: 0; bottom: 0; display: grid; place-items: center; width: 15px; color: #56655e; font-size: 8px; border-radius: 3px; cursor: pointer; }
+.filter-button:hover { background: #d8e8de; color: #0b6a43; }
+.grid-cell { cursor: cell; }
+.cell-editor { font-size: inherit; }
+
+/* ---- freeze panes ---- */
+.freeze-overlay { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
+.freeze-strip { position: absolute; top: 0; left: 0; background: #fff; pointer-events: auto; }
+.freeze-rows { left: 52px; right: 0; border-bottom: 2px solid #12805a; }
+.freeze-row-headers { border-right: 1px solid #dce2df; border-bottom: 2px solid #12805a; }
+.freeze-columns { top: 0; bottom: 0; border-right: 2px solid #12805a; }
+.freeze-column-headers { border-bottom: 1px solid #dce2df; border-right: 2px solid #12805a; }
+.freeze-corner { border-right: 2px solid #12805a; border-bottom: 2px solid #12805a; background: #f5f7f6; }
+.freeze-strip .grid-cell { border-right: 1px solid #e6eae8; border-bottom: 1px solid #e6eae8; }
+
+/* ---- context menu + filter popover ---- */
+.context-menu { position: fixed; z-index: 30; min-width: 200px; display: flex; flex-direction: column; padding: 5px; border: 1px solid #dce4df; border-radius: 8px; background: #fff; box-shadow: 0 12px 30px #172b1f2e; }
+.context-item { height: 30px; display: flex; align-items: center; border: 0; border-radius: 5px; padding: 0 10px; color: #44514a; background: transparent; text-align: left; font-size: 12px; cursor: pointer; }
+.context-item:hover:not(:disabled) { color: #0b6a43; background: #eef6f0; }
+.context-item:disabled { opacity: .4; cursor: default; }
+.context-separator { height: 1px; margin: 4px 6px; background: #e4eae6; }
+.filter-popover { min-width: 230px; gap: 3px; }
+.filter-input { height: 30px; margin: 2px 4px; border: 1px solid #cddbd2; border-radius: 5px; padding: 0 9px; outline-color: #74b18d; font-size: 12px; }
+
+/* ---- dialogs ---- */
+.dialog-backdrop { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; background: #1c2b2280; }
+.dialog { display: flex; flex-direction: column; gap: 12px; min-width: 340px; padding: 20px 22px; border-radius: 12px; background: #fff; box-shadow: 0 24px 60px #10231a45; }
+.dialog h3 { margin: 0; color: #14472f; font-size: 15px; }
+.dialog label { display: flex; flex-direction: column; gap: 5px; color: #5b6862; font-size: 11px; font-weight: 600; }
+.dialog input[type="text"], .dialog input:not([type]), .dialog select { height: 32px; border: 1px solid #cddbd2; border-radius: 6px; padding: 0 9px; outline-color: #74b18d; font-size: 12px; font-weight: 400; }
+.dialog-row { display: flex; align-items: flex-end; gap: 14px; }
+.dialog-row label { flex: 1; }
+.dialog label.check { flex-direction: row; align-items: center; gap: 7px; font-weight: 400; cursor: pointer; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.dialog-actions button { height: 32px; border: 1px solid #cddbd2; border-radius: 6px; padding: 0 14px; color: #3c4a43; background: #fff; font-size: 12px; cursor: pointer; }
+.dialog-actions button:hover { border-color: #9ec9ad; color: #0b6a43; }
+.dialog-actions .primary { border-color: #0b6a43; color: #fff; background: #0b6a43; font-weight: 600; }
+.dialog-actions .primary:hover { background: #0d7a4d; color: #fff; }
+
+/* ---- sheet tabs (with rename) ---- */
+.sheet-tab { display: flex; align-items: stretch; padding: 0; border-bottom: 0; }
+.sheet-tab button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 0 14px; color: #69746e; background: transparent; font-size: 11px; cursor: pointer; }
+.sheet-tab button:hover { color: #155d41; background: #eef4f0; }
+.sheet-tab.current button { border-bottom-color: #0d7a4d; color: #145d40; background: #fff; font-weight: 600; }
+.sheet-tab input { width: 86px; height: 26px; align-self: center; border: 1px solid #12805a; border-radius: 4px; padding: 0 7px; outline: none; font-size: 11px; }
+
+/* ---- status bar ---- */
+.selection-stats { display: flex; gap: 14px; margin-left: auto; padding: 0 10px; color: #5b6862; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.zoom-control { gap: 8px; }
+.zoom-control button { width: 24px; height: 24px; border: 1px solid #cddbd2; border-radius: 5px; color: #3c4a43; background: #fff; cursor: pointer; }
+.zoom-control button:hover { color: #0b6a43; border-color: #9ec9ad; }
+.zoom-control input[type="range"] { width: 110px; accent-color: #12805a; }
+
+/* Excel-like ribbon navigation and compact, task-focused tool panels. */
+.ribbon-tabs { height: 32px; flex: none; display: flex; align-items: stretch; gap: 2px; padding: 0 16px; border-bottom: 1px solid #dce3df; background: #f8faf9; }
+.ribbon-tabs button { min-width: 60px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; color: #596760; background: transparent; font-size: 12px; cursor: pointer; }
+.ribbon-tabs button:hover { color: #075f3e; background: #edf4ef; }
+.ribbon-tabs button.active { border-bottom-color: #168254; color: #0b6a43; background: #fff; font-weight: 650; }
+.ribbon { min-height: 82px; align-items: stretch; gap: 10px; padding: 7px 14px; }
+.ribbon-group { min-height: 66px; height: auto; padding: 4px 12px 4px 2px; }
+.ribbon-feature-group { width: 100%; align-items: center; gap: 12px; border: 0; }
+.ribbon-tile { min-width: 96px; min-height: 54px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; border: 1px solid transparent; border-radius: 6px; padding: 6px 10px; color: #34453b; background: transparent; text-align: left; cursor: pointer; }
+.ribbon-tile:hover, .ribbon-tile.pressed { border-color: #c8ddd0; color: #075f3e; background: #eaf4ed; }
+.ribbon-tile strong { font-size: 11px; font-weight: 650; }
+.ribbon-tile span { color: #7b8880; font-size: 10px; }
+.ribbon-tool-stack { display: flex; flex-direction: column; gap: 5px; }
+.ribbon-caption { color: #7a8780; font-size: 10px; }
+.function-buttons { display: flex; gap: 4px; }
+.function-buttons button { height: 28px; border: 1px solid #d6e1da; border-radius: 5px; padding: 0 9px; color: #28553d; background: #fff; font-size: 11px; font-weight: 650; cursor: pointer; }
+.function-buttons button:hover { border-color: #86bd99; background: #eef7f0; }
+.ribbon-hint { max-width: 230px; color: #7a8780; font-size: 10px; line-height: 1.4; }
+.view-zoom { display: grid; grid-template-columns: auto 140px auto; align-items: center; gap: 10px; color: #596760; font-size: 11px; }
+.view-zoom input { accent-color: #12805a; }
+.view-zoom b { min-width: 38px; }
+.name-box { flex: none; padding: 0 8px; text-align: center; }
+.formula-row { height: 36px; }
+.no-gridlines .grid-cell { border-color: transparent; }
+.no-gridlines .grid-cell.active { outline-color: #168254; }
+.no-gridlines .column-heading, .no-gridlines .row-heading { border-color: #dce2df; }
+.app-shell button:focus-visible, .app-shell input:focus-visible, .app-shell select:focus-visible { outline: 2px solid #78ad8b; outline-offset: 1px; }
+.menu-row { height: 36px; }
+.titlebar { height: 52px; }
+@media (max-width: 900px) {
+  .ribbon { min-height: 78px; gap: 5px; padding-inline: 7px; }
+  .ribbon-group { padding-right: 6px; }
+  .ribbon-feature-group { overflow-x: auto; }
+  .ribbon-hint { display: none; }
+}
