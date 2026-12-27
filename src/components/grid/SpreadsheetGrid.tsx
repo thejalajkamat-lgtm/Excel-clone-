@@ -303,7 +303,9 @@ export function SpreadsheetGrid({
     const input = editRef.current;
     const cursor = Math.min(formulaCaret.current, editing.value.length);
     const selectionEnd = input?.selectionEnd ?? cursor;
-    const next = `${editing.value.slice(0, cursor)}${range}${editing.value.slice(selectionEnd)}`;
+    const closesFunction = /(?:SUM|AVERAGE|COUNT|COUNTA|MIN|MAX)\($/i.test(editing.value.slice(0, cursor));
+    const closingParen = closesFunction ? ")" : "";
+    const next = `${editing.value.slice(0, cursor)}${range}${closingParen}${editing.value.slice(selectionEnd)}`;
     const nextCursor = cursor + range.length;
     setEditing({ ...editing, value: next });
     formulaReferenceStart.current = null;
